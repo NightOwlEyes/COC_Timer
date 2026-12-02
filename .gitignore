@@ -11,17 +11,13 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
-
+/.secret/
+.secret/
 # IntelliJ related
 *.iml
 *.ipr
 *.iws
 .idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -52,3 +48,6 @@ android/key.properties
 # Other
 .gradle/
 .kotlin/
+graphify-out
+/graphify-out/
+.agents

@@ -5,16 +5,38 @@ import 'package:flutter/foundation.dart';
 class CocApiService {
 
   static const String workerUrl = "https://dry-forest-f702.dohuytruc1922tlh.workers.dev";
+  static const Duration _requestTimeout = Duration(seconds: 10);
+
+  /// Chuyển đổi chuỗi thời gian chuẩn Supercell (`20261202T120000.000Z`) sang giờ địa phương.
+  static DateTime? parseCocDate(String? input) {
+    if (input == null || input.length < 15 || !input.contains('T')) return null;
+    try {
+      final String clean = input.replaceAll('.000Z', '').replaceAll('Z', '');
+      final String y = clean.substring(0, 4);
+      final String m = clean.substring(4, 6);
+      final String d = clean.substring(6, 8);
+      final String h = clean.substring(9, 11);
+      final String min = clean.substring(11, 13);
+      final String sec = clean.substring(13, 15);
+      return DateTime.parse('$y-$m-${d}T$h:$min:${sec}Z').toLocal();
+    } catch (_) {
+      return null;
+    }
+  }
   static Future<Map<String, dynamic>?> verifyAndGetClanInfo(String clanTag) async {
     String cleanTag = clanTag.replaceAll('#', '').toUpperCase();
 
     var clanData = await _fetchEndpoint('/v1/clans/%2523$cleanTag');
 
     if (clanData.isNotEmpty && clanData.containsKey('name')) {
+      final badgeUrls = clanData['badgeUrls'];
+      final String badgeUrl = badgeUrls is Map
+          ? (badgeUrls['small'] ?? badgeUrls['medium'] ?? '').toString()
+          : '';
       return {
         'tag': clanData['tag'],
         'name': clanData['name'],
-        'badgeUrl': clanData['badgeUrls'] != null ? clanData['badgeUrls']['small'] : '',
+        'badgeUrl': badgeUrl,
         'clanLevel': clanData['clanLevel'] ?? 1,
       };
     }
@@ -150,7 +172,11 @@ class CocApiService {
 
     // Fallback: Ngày cuối cùng của CWL sẽ không có prepWar
     if (prepWar == null && inWar == null && myWars.isNotEmpty) {
-      myWars.sort((a, b) => DateTime.parse(b['startTime']).compareTo(DateTime.parse(a['startTime'])));
+      myWars.sort((a, b) {
+        final DateTime da = parseCocDate(a['startTime']?.toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final DateTime db = parseCocDate(b['startTime']?.toString()) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return db.compareTo(da);
+      });
     }
 
     return {
@@ -170,7 +196,7 @@ class CocApiService {
     try {
       // Cách ghép URL thủ công để tránh lỗi Dart tự động Double-Encode dấu %
       final String finalUrl = "$workerUrl?endpoint=$endpointPath";
-      final response = await http.get(Uri.parse(finalUrl));
+      final response = await http.get(Uri.parse(finalUrl)).timeout(_requestTimeout);
 
       // KIỂM TRA TRẠNG THÁI BẢO TRÌ CỦA SUPERCELL
       if (response.statusCode == 503 || response.body.contains("inMaintenance")) {

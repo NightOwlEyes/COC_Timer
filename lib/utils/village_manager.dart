@@ -134,50 +134,14 @@ class VillageManager {
     });
   }
 
-  bool tickCleanup(DateTime now) {
-    bool needsUpdate = false;
-
+  void tickCleanup(DateTime now) {
     for (var village in villages.values) {
-      void checkAlarm(List<UpgradeItem> items) {
-        for (var item in items) {
-          final diff = item.realEta.difference(now).inSeconds;
-          if (diff == 0 || diff == -1) {
-            needsUpdate = true;
-            if (item.alarmType != AlarmType.none && !item.isNotified) {
-              item.isNotified = true;
-            }
-          }
-        }
-      }
-
-      checkAlarm(village.buildersItems);
-      checkAlarm(village.petItems);
-      checkAlarm(village.labItems);
-      checkAlarm(village.builders2Items);
-      checkAlarm(village.lab2Items);
-
-      int beforeBuilders = village.buildersItems.length;
-      int beforePets = village.petItems.length;
-      int beforeLab = village.labItems.length;
-      int beforeBuilders2 = village.builders2Items.length;
-      int beforeLab2 = village.lab2Items.length;
-
       village.buildersItems.removeWhere((item) => item.realEta.difference(now).isNegative);
       village.petItems.removeWhere((item) => item.realEta.difference(now).isNegative);
       village.labItems.removeWhere((item) => item.realEta.difference(now).isNegative);
       village.builders2Items.removeWhere((item) => item.realEta.difference(now).isNegative);
       village.lab2Items.removeWhere((item) => item.realEta.difference(now).isNegative);
-
-      if (beforeBuilders != village.buildersItems.length ||
-          beforePets != village.petItems.length ||
-          beforeLab != village.labItems.length ||
-          beforeBuilders2 != village.builders2Items.length ||
-          beforeLab2 != village.lab2Items.length) {
-        needsUpdate = true;
-      }
     }
-
-    return needsUpdate;
   }
 
   Future<bool> loadSavedData() async {
@@ -534,14 +498,16 @@ class VillageManager {
     return fetchedName;
   }
 
-  static Future<({String version, String url})?> checkGithubUpdate() async {
+  static Future<({String version, String url})?> checkGithubUpdate({bool throwOnError = false}) async {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
-      final response = await http.get(
-        Uri.parse('https://api.github.com/repos/NightOwlEyes/COC_Timer/releases/latest'),
-        headers: {'Accept': 'application/vnd.github.v3+json'},
-      );
+      final response = await http
+          .get(
+            Uri.parse('https://api.github.com/repos/NightOwlEyes/COC_Timer/releases/latest'),
+            headers: {'Accept': 'application/vnd.github.v3+json'},
+          )
+          .timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -554,9 +520,12 @@ class VillageManager {
             url: 'https://github.com/NightOwlEyes/COC_Timer/blob/main/README.md',
           );
         }
+        return null;
       }
+      if (throwOnError) throw Exception("API Error (${response.statusCode})");
     } catch (e) {
       debugPrint("Lỗi kiểm tra cập nhật: $e");
+      if (throwOnError) rethrow;
     }
     return null;
   }

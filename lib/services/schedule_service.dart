@@ -475,16 +475,6 @@ class ScheduleService {
     }
   }
 
-  static Future<void> allowScreenTimeout() async {
-    if (Platform.isAndroid) {
-      try {
-        await _fsiChannel.invokeMethod('allowScreenTimeout');
-      } catch (e) {
-        debugPrint(AppStrings.format(AppStrings.schedule.debugScreenTimeoutError, {'e': e.toString()}));
-      }
-    }
-  }
-
   static Future<void> enableAlarmMode() async {
     if (Platform.isAndroid) {
       try {

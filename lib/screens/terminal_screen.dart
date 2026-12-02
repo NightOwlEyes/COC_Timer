@@ -270,13 +270,11 @@ class _TerminalScreenState extends State<TerminalScreen> with WidgetsBindingObse
       if (!mounted) return;
       try {
         final now = DateTime.now();
-        final bool needsUpdate = _vm.tickCleanup(now);
+        _vm.tickCleanup(now);
 
         setState(() {
           _currentTime = "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}";
         });
-
-        if (needsUpdate) _vm.saveDataToPrefs();
       } catch (e) {
         debugPrint("Lỗi đếm ngược thời gian: $e");
       }

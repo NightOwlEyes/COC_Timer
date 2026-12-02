@@ -32,10 +32,11 @@ class OnlineScreen extends StatefulWidget {
   State<OnlineScreen> createState() => _OnlineScreenState();
 }
 
-class _OnlineScreenState extends State<OnlineScreen> {
+class _OnlineScreenState extends State<OnlineScreen> with WidgetsBindingObserver {
   final TextEditingController _tagController = TextEditingController();
 
   bool _isLoading = false;
+  bool _isRefreshingClans = false;
   late String _statusText;
 
   List<Map<String, dynamic>> _savedClans = [];
@@ -49,6 +50,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _statusText = AppStrings.onlineScreen.statusReadyApi;
     _loadSavedClans();
     _startClockTimer();
@@ -59,7 +61,15 @@ class _OnlineScreenState extends State<OnlineScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _savedClans.isNotEmpty) {
+      unawaited(_refreshSavedClansInfo());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clockTimer?.cancel();
     _cursorTimer?.cancel();
     _showCursor.dispose();
@@ -87,7 +97,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
       try {
         final List<dynamic> decoded = jsonDecode(clansJson);
         setState(() {
-          _savedClans = decoded.cast<Map<String, dynamic>>();
+          _savedClans = decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         });
       } catch (e) {
         debugPrint("Lỗi Parse Clans: $e");
@@ -99,6 +109,107 @@ class _OnlineScreenState extends State<OnlineScreen> {
         RuleManager.save();
         WarSyncService.cancelTask();
       });
+    } else if (_savedClans.isNotEmpty) {
+      unawaited(_refreshSavedClansInfo());
+    }
+  }
+
+  bool _applyClanMetadataUpdate(String tag, Map<String, dynamic> fresh) {
+    final int idx = _savedClans.indexWhere((c) => c['tag'] == tag);
+    if (idx == -1) return false;
+    final current = _savedClans[idx];
+    final String newName = fresh['name']?.toString() ?? current['name']?.toString() ?? '';
+    final String newBadge = fresh['badgeUrl']?.toString() ?? current['badgeUrl']?.toString() ?? '';
+    final dynamic newLevel = fresh['clanLevel'] ?? current['clanLevel'];
+
+    if (current['name'] == newName &&
+        current['badgeUrl'] == newBadge &&
+        current['clanLevel'] == newLevel) {
+      return false;
+    }
+
+    _savedClans[idx] = {
+      ...current,
+      'name': newName,
+      'badgeUrl': newBadge,
+      'clanLevel': newLevel,
+    };
+    return true;
+  }
+
+  Future<void> _refreshSavedClansInfo() async {
+    if (_isRefreshingClans || _savedClans.isEmpty) return;
+    _isRefreshingClans = true;
+    try {
+      final List<String> tags = _savedClans
+          .map((c) => c['tag']?.toString() ?? '')
+          .where((t) => t.isNotEmpty)
+          .toList();
+
+      final results = await Future.wait(
+        tags.map((tag) async {
+          try {
+            final fresh = await CocApiService.verifyAndGetClanInfo(tag);
+            return MapEntry(tag, fresh);
+          } catch (e) {
+            debugPrint("Lỗi làm mới thông tin Clan $tag: $e");
+            return MapEntry<String, Map<String, dynamic>?>(tag, null);
+          }
+        }),
+      );
+
+      if (!mounted) return;
+
+      bool changed = false;
+      for (final entry in results) {
+        final fresh = entry.value;
+        if (fresh != null && _applyClanMetadataUpdate(entry.key, fresh)) {
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        setState(() {});
+        await _saveClansToPrefs();
+      }
+    } finally {
+      _isRefreshingClans = false;
+    }
+  }
+
+  void _syncClanMetaFromWarResult(String clanTag, Map<String, dynamic> result) {
+    Map<String, dynamic>? warObj;
+    if (result['type'] == 'REGULAR' && result['data'] is Map<String, dynamic>) {
+      warObj = result['data'] as Map<String, dynamic>;
+    } else if (result['type'] == 'CWL') {
+      final dynamic candidate = result['currentWar'] ?? result['prepWar'];
+      if (candidate is Map<String, dynamic>) {
+        warObj = candidate;
+      }
+    }
+    if (warObj == null) return;
+
+    Map<String, dynamic>? side;
+    if (warObj['clan'] is Map && warObj['clan']['tag'] == clanTag) {
+      side = Map<String, dynamic>.from(warObj['clan'] as Map);
+    } else if (warObj['opponent'] is Map && warObj['opponent']['tag'] == clanTag) {
+      side = Map<String, dynamic>.from(warObj['opponent'] as Map);
+    }
+    if (side == null) return;
+
+    final badgeUrls = side['badgeUrls'];
+    final String badgeUrl = badgeUrls is Map
+        ? (badgeUrls['small'] ?? badgeUrls['medium'] ?? '').toString()
+        : '';
+
+    final bool changed = _applyClanMetadataUpdate(clanTag, {
+      'name': side['name'],
+      'badgeUrl': badgeUrl.isNotEmpty ? badgeUrl : null,
+      'clanLevel': side['clanLevel'],
+    });
+    if (changed) {
+      setState(() {});
+      _saveClansToPrefs();
     }
   }
 
@@ -140,13 +251,6 @@ class _OnlineScreenState extends State<OnlineScreen> {
           _isLoading = false;
         });
         _saveClansToPrefs();
-    if (_savedClans.isEmpty && RuleManager.warAutoSync) {
-      setState(() {
-        RuleManager.warAutoSync = false;
-        RuleManager.save();
-        WarSyncService.cancelTask();
-      });
-    }
       } else {
         setState(() {
           _isLoading = false;
@@ -276,6 +380,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
       }
 
       Navigator.pop(context);
+      _syncClanMetaFromWarResult(clanTag, result);
 
       if (result['type'] == 'REGULAR') {
         setState(() => _statusText = AppStrings.onlineScreen.statusWarDataSuccess);
@@ -478,8 +583,13 @@ class _OnlineScreenState extends State<OnlineScreen> {
                           }
                           return false;
                         },
-                        child: SingleChildScrollView(
-                          child: Column(
+                        child: RefreshIndicator(
+                          color: AppColors.ok,
+                          backgroundColor: AppColors.surface,
+                          onRefresh: _refreshSavedClansInfo,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Container(
@@ -599,9 +709,16 @@ class _OnlineScreenState extends State<OnlineScreen> {
                                                       SizedBox(height: 14),
                                                       SizedBox(
                                                         width: 40, height: 40,
-                                                        child: clan['badgeUrl'].toString().isNotEmpty
-                                                            ? Image.network(clan['badgeUrl'], errorBuilder: (c, e, s) => Icon(Icons.shield, color: AppColors.ok))
-                                                            : Icon(Icons.shield, color: AppColors.ok),
+                                                        child: () {
+                                                          final String badgeUrl = clan['badgeUrl']?.toString() ?? '';
+                                                          return badgeUrl.isNotEmpty
+                                                              ? Image.network(
+                                                                  badgeUrl,
+                                                                  key: ValueKey(badgeUrl),
+                                                                  errorBuilder: (c, e, s) => Icon(Icons.shield, color: AppColors.ok),
+                                                                )
+                                                              : Icon(Icons.shield, color: AppColors.ok);
+                                                        }(),
                                                       ),
                                                     ],
                                                   ),
@@ -711,6 +828,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
                           ),
                         ),
                       ),
+                    ),
                     ),
 
                     SizedBox(height: 12),

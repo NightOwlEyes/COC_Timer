@@ -1,6 +1,5 @@
 import 'dart:convert';
 import '../models/village_models.dart';
-import 'app_strings.dart';
 
 class VillageParser {
   static VillageData parse(String jsonString) {
@@ -137,7 +136,6 @@ class VillageParser {
             targetList.add(UpgradeItem(
               instanceId: "${tag}_${key}_${item['data']}_${index++}",
               dataId: item['data'] ?? 0, level: item['lvl'] ?? 0, originalTimer: timer,
-              typeString: AppStrings.gameData.getName(item['data'] ?? 0),
               isExtra: isExtraItem,
               realEta: calculateAdvancedEta(
                 timer: timer,
@@ -169,7 +167,6 @@ class VillageParser {
                       dataId: modObj['data'] ?? 0,
                       level: modObj['lvl'] ?? 0,
                       originalTimer: modTimer,
-                      typeString: AppStrings.gameData.getName(modObj['data'] ?? 0),
                       isExtra: isExtraMod,
                       realEta: calculateAdvancedEta(
                         timer: modTimer,

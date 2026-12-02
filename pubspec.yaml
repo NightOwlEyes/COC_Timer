@@ -2,7 +2,7 @@ name: coctimer
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.1.7
+version: 1.1.8
 
 
 environment:
@@ -12,7 +12,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
   shared_preferences: ^2.2.3
   flutter_local_notifications: ^22.2.0
   alarm: ^5.5.0

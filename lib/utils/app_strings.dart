@@ -106,9 +106,6 @@ abstract class TerminalScreenStrings {
   String get trackingOptionsLabel;
   String get trackingHomeVillage;
   String get trackingBuilderBase;
-  String get debugLoadAlarmStateError;
-  String get debugParseVillageError;
-  String get debugLoadNameError;
   String get debugLoadGeneralError;
   String get btnUpdateAvailable;
   String get defaultVillageNameSearching;
@@ -141,8 +138,6 @@ abstract class ScheduleServiceStrings {
   String get alarmNotificationTitle;
   String get alarmNotificationBody;
   String get alarmStopButton;
-  String get debugOldChannelDeleted;
-  String get debugOldChannelDeleteFailed;
   String get debugFsiPermissionMissing;
   String get debugFsiPermissionCheckError;
   String get debugBatteryOptimizationActive;
@@ -151,7 +146,6 @@ abstract class ScheduleServiceStrings {
   String get debugSystemNotificationScheduledLog;
   String get debugFullscreenAlarmScheduledLog;
   String get debugAlarmDismissError;
-  String get debugScreenTimeoutError;
   String get debugEnableAlarmModeError;
   String get debugDisableAlarmModeError;
   String get welcomeNotificationTitle;
@@ -245,8 +239,6 @@ abstract class SettingsStrings {
   String get settingsActionNone;
   String get settingsActionSystem;
   String get settingsActionFullscreen;
-  String get labelPickStart;
-  String get labelPickEnd;
   String get errorOverlap;
   String get btnDeleteRule;
   String get settingsPreAlarmTitle;
@@ -262,7 +254,6 @@ abstract class SettingsStrings {
   String get btnLicenses;
   String get privacyDialogTitle;
   String get privacyDialogContent;
-  String get dialogWarningTitle;
   String get dialogWarningContent;
   String get btnCancelDialog;
   String get btnForceDisable;
@@ -276,6 +267,8 @@ abstract class SettingsStrings {
   String get errorInvalidTime;
   String get quickPasteConfigTitle;
   String get quickPasteAutoReturnLabel;
+  String get adbConfigTitle;
+  String get adbControlLabel;
   String get errorNoClanForWar;
   String get errorBothWarAlarmsOff;
   String get themeConfigTitle;
@@ -379,7 +372,7 @@ class TerminalScreenStringsVi extends TerminalScreenStrings {
   @override String get statusLoadedSavedData => "> ĐÃ TẢI DỮ LIỆU LƯU TRỮ";
   @override String get statusVillageDeleted => "> ĐÃ XÓA LÀNG: {tag}";
   @override String get statusAlarmSetFullscreen => "> [BÁO THỨC] {typeString} {dataId}";
-  @override String get statusAlarmOff => "> [ĐĐ TẮT] {typeString} {dataId}";
+  @override String get statusAlarmOff => "> [ĐÃ TẮT] {typeString} {dataId}";
   @override String get statusNotificationSetSystem => "> [THÔNG BÁO] {typeString} {dataId}";
   @override String get statusGroupAllOff => "> ĐÃ TẮT TOÀN BỘ NHÓM: {groupName}";
   @override String get statusGroupModeChanged => "> ĐÃ ĐỔI NHÓM {groupName} SANG CHẾ ĐỘ {alarmType}";
@@ -400,9 +393,6 @@ class TerminalScreenStringsVi extends TerminalScreenStrings {
   @override String get trackingOptionsLabel => "TÙY CHỌN THEO DÕI:";
   @override String get trackingHomeVillage => "Làng Chính";
   @override String get trackingBuilderBase => "Căn cứ Thợ Xây";
-  @override String get debugLoadAlarmStateError => "Lỗi load trạng thái báo thức: {e}";
-  @override String get debugParseVillageError => "Lỗi parse {key}: {e}";
-  @override String get debugLoadNameError => "Lỗi load tên làng: {e}";
   @override String get debugLoadGeneralError => "Lỗi load: {e}";
   @override String get btnUpdateAvailable => "[ TẢI BẢN {version} ]";
   @override String get defaultVillageNameSearching => "ĐANG TÌM TÊN LÀNG...";
@@ -435,8 +425,6 @@ class ScheduleServiceStringsVi extends ScheduleServiceStrings {
   @override String get alarmNotificationTitle => "■ HOÀN TẤT ■";
   @override String get alarmNotificationBody => "Làng: {villageName}\nHoàn tất: {itemName}\n(Mã: {tag})";
   @override String get alarmStopButton => "ĐÓNG CẢNH BÁO";
-  @override String get debugOldChannelDeleted => "Đã xóa dọn dẹp channel cũ: {channelId}";
-  @override String get debugOldChannelDeleteFailed => "Không thể xóa channel {channelId}: {e}";
   @override String get debugFsiPermissionMissing => "Chưa có quyền Full Screen Intent, mở màn hình cài đặt...";
   @override String get debugFsiPermissionCheckError => "Lỗi kiểm tra FSI permission: {e}";
   @override String get debugBatteryOptimizationActive => "Đang bị tối ưu hóa pin, yêu cầu cấp quyền Bỏ qua...";
@@ -445,7 +433,6 @@ class ScheduleServiceStringsVi extends ScheduleServiceStrings {
   @override String get debugSystemNotificationScheduledLog => "Hẹn THÔNG BÁO HỆ THỐNG cho ID: {id} vào lúc {realEta}";
   @override String get debugFullscreenAlarmScheduledLog => "Hẹn BÁO THỨC TOÀN MÀN HÌNH cho ID: {id} vào lúc {realEta}";
   @override String get debugAlarmDismissError => "Lỗi handleAlarmDismiss: {e}";
-  @override String get debugScreenTimeoutError => "Lỗi allowScreenTimeout: {e}";
   @override String get debugEnableAlarmModeError => "Lỗi enableAlarmMode: {e}";
   @override String get debugDisableAlarmModeError => "Lỗi disableAlarmMode: {e}";
   @override String get welcomeNotificationTitle => "THIẾT LẬP THÀNH CÔNG";
@@ -534,8 +521,6 @@ class SettingsStringsVi extends SettingsStrings {
   @override String get settingsActionNone => "im lặng";
   @override String get settingsActionSystem => "thông báo";
   @override String get settingsActionFullscreen => "báo thức";
-  @override String get labelPickStart => "Giờ Bắt Đầu";
-  @override String get labelPickEnd => "Giờ Kết Thúc";
   @override String get errorOverlap => "LỖI: Trùng khung giờ với lịch khác!";
   @override String get btnDeleteRule => "[ XOÁ ]";
   @override String get settingsPreAlarmTitle => "NHẮC TRƯỚC KHI NÂNG CẤP XONG";
@@ -551,7 +536,6 @@ class SettingsStringsVi extends SettingsStrings {
   @override String get btnLicenses => "[ GIẤY PHÉP ]";
   @override String get privacyDialogTitle => "■ BẢO MẬT DỮ LIỆU";
   @override String get privacyDialogContent => "- LƯU TRỮ CỤC BỘ: Toàn bộ dữ liệu làng (JSON), mã Clan và cài đặt báo thức chỉ được lưu trực tiếp trên thiết bị của bạn.\n\n- KẾT NỐI API: Chế độ Online chỉ đọc dữ liệu công khai từ máy chủ Supercell để lấy thời gian War.\n\n- KHÔNG THU THẬP: Ứng dụng tuyệt đối KHÔNG theo dõi, KHÔNG lưu trữ đám mây và KHÔNG chia sẻ dữ liệu cá nhân.";
-  @override String get dialogWarningTitle => "CẢNH BÁO TẮT ĐỒNG BỘ NGẦM";
   @override String get dialogWarningContent => "Khi tắt tính năng này, ứng dụng sẽ ngừng tự động cập nhật dữ liệu War dưới nền.\n\nBạn sẽ KHÔNG nhận được thông báo hay báo thức cho các trận War mới, trừ khi tự mở ứng dụng để cập nhật thủ công.";
   @override String get btnCancelDialog => "[ GIỮ LẠI ]";
   @override String get btnForceDisable => "[ VẪN TẮT ]";
@@ -565,6 +549,8 @@ class SettingsStringsVi extends SettingsStrings {
   @override String get errorInvalidTime => "Tối đa chỉ được nhập 06:00!";
   @override String get quickPasteConfigTitle => "CHẾ ĐỘ DÁN NHANH";
   @override String get quickPasteAutoReturnLabel => "Tự động quay lại game sau khi dán";
+  @override String get adbConfigTitle => "ĐIỀU KHIỂN ADB";
+  @override String get adbControlLabel => "Cho phép AI / ADB gửi lệnh";
   @override String get errorNoClanForWar => "Chưa có hội nào được nhập ở màn hình Online!";
   @override String get errorBothWarAlarmsOff => "Cần bật ít nhất 1 báo thức War trước khi bật đồng bộ ngầm!";
   @override String get themeConfigTitle => "GIAO DIỆN";
@@ -694,9 +680,6 @@ class TerminalScreenStringsEn extends TerminalScreenStrings {
   @override String get trackingOptionsLabel => "TRACKING OPTIONS:";
   @override String get trackingHomeVillage => "Home Village";
   @override String get trackingBuilderBase => "Builder Base";
-  @override String get debugLoadAlarmStateError => "Error loading alarm state: {e}";
-  @override String get debugParseVillageError => "Parse error {key}: {e}";
-  @override String get debugLoadNameError => "Error loading village name: {e}";
   @override String get debugLoadGeneralError => "Load error: {e}";
   @override String get btnUpdateAvailable => "[ GET {version} ]";
   @override String get defaultVillageNameSearching => "SEARCHING VILLAGE NAME...";
@@ -729,8 +712,6 @@ class ScheduleServiceStringsEn extends ScheduleServiceStrings {
   @override String get alarmNotificationTitle => "■ COMPLETED ■";
   @override String get alarmNotificationBody => "Village: {villageName}\nDone: {itemName}\n(Tag: {tag})";
   @override String get alarmStopButton => "CLOSE WARNING";
-  @override String get debugOldChannelDeleted => "Cleaned up old channel: {channelId}";
-  @override String get debugOldChannelDeleteFailed => "Cannot delete channel {channelId}: {e}";
   @override String get debugFsiPermissionMissing => "Full Screen Intent permission not granted; opening settings screen...";
   @override String get debugFsiPermissionCheckError => "FSI permission check error: {e}";
   @override String get debugBatteryOptimizationActive => "Battery optimization is enabled. Please grant the Ignore Battery Optimization permission.";
@@ -739,7 +720,6 @@ class ScheduleServiceStringsEn extends ScheduleServiceStrings {
   @override String get debugSystemNotificationScheduledLog => "Schedule SYSTEM NOTIFICATION for ID: {id} at {realEta}";
   @override String get debugFullscreenAlarmScheduledLog => "Full-screen alarm scheduled for ID: {id} at {realEta}";
   @override String get debugAlarmDismissError => "handleAlarmDismiss error: {e}";
-  @override String get debugScreenTimeoutError => "Error allowScreenTimeout: {e}";
   @override String get debugEnableAlarmModeError => "enableAlarmMode error: {e}";
   @override String get debugDisableAlarmModeError => "Error disableAlarmMode: {e}";
   @override String get welcomeNotificationTitle => "SETUP COMPLETED";
@@ -828,8 +808,6 @@ class SettingsStringsEn extends SettingsStrings {
   @override String get settingsActionNone => "silent";
   @override String get settingsActionSystem => "notification";
   @override String get settingsActionFullscreen => "full alarm";
-  @override String get labelPickStart => "Start Time";
-  @override String get labelPickEnd => "End Time";
   @override String get errorOverlap => "ERROR: Time slot overlaps!";
   @override String get btnDeleteRule => "[ DEL ]";
   @override String get settingsPreAlarmTitle => "EARLY UPGRADE REMINDER";
@@ -845,7 +823,6 @@ class SettingsStringsEn extends SettingsStrings {
   @override String get btnLicenses => "[ LICENSES ]";
   @override String get privacyDialogTitle => "■ DATA PRIVACY";
   @override String get privacyDialogContent => "- LOCAL STORAGE: All village data (JSON), Clan tags, and alarm settings are stored strictly on your device.\n\n- API CONNECTIONS: Online Mode only reads public data from Supercell servers to fetch War schedules.\n\n- NO TRACKING: We DO NOT track, cloud-save, or share any of your personal information.";
-  @override String get dialogWarningTitle => "BACKGROUND SYNC WARNING";
   @override String get dialogWarningContent => "If disabled, the app will stop syncing War data in the background.\n\nYou will NOT receive notifications or alarms for upcoming Wars unless you open the app to refresh Clan data manually.";
   @override String get btnCancelDialog => "[ KEEP ON ]";
   @override String get btnForceDisable => "[ DISABLE ANYWAY ]";
@@ -859,6 +836,8 @@ class SettingsStringsEn extends SettingsStrings {
   @override String get errorInvalidTime => "You can enter a maximum of 06:00!";
   @override String get quickPasteConfigTitle => "QUICK PASTE MODE";
   @override String get quickPasteAutoReturnLabel => "Auto-return to game after pasting";
+  @override String get adbConfigTitle => "ADB AUTOMATION";
+  @override String get adbControlLabel => "Allow AI / ADB commands";
   @override String get errorNoClanForWar => "No Clan added in Online screen yet!";
   @override String get errorBothWarAlarmsOff => "Enable at least 1 War alert before turning on auto-sync!";
   @override String get themeConfigTitle => "THEME";

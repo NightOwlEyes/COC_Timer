@@ -1,6 +1,7 @@
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
+import '../services/coc_api_service.dart';
 import '../utils/app_strings.dart';
 
 class WarDetailScreen extends StatefulWidget {
@@ -60,23 +61,8 @@ class _WarDetailScreenState extends State<WarDetailScreen> {
     super.dispose();
   }
 
-  DateTime _parseCocDate(String input) {
-    try {
-      if (input.length >= 15 && input.contains('T')) {
-        String clean = input.replaceAll('.000Z', '').replaceAll('Z', '');
-        String y = clean.substring(0, 4);
-        String m = clean.substring(4, 6);
-        String d = clean.substring(6, 8);
-        String h = clean.substring(9, 11);
-        String min = clean.substring(11, 13);
-        String sec = clean.substring(13, 15);
-        return DateTime.parse('$y-$m-${d}T$h:$min:${sec}Z').toLocal();
-      }
-    } catch (e) {
-      debugPrint("Lỗi Parse Date: $e");
-    }
-    return DateTime.now();
-  }
+  DateTime _parseCocDate(String? input) =>
+      CocApiService.parseCocDate(input) ?? DateTime.now();
 
   void _buildSevenDaysSchedule() {
     List<dynamic> allWars = widget.apiResult['allWars'] ?? [];

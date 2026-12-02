@@ -198,7 +198,19 @@
     1000106: "Squad Barracks",
     1000107: "Spiky Tower",
     1000108: "Firecracker Tower",
-    26000153: "Heroic Spell"
+    26000153: "Heroic Spell",
+    4000195: "Barch Squad",
+    4000196: "Giant Wizard Squad",
+    4000197: "Wall Breaker Squad",
+    4000198: "Minion Squad",
+    4000199: "Balloon Squad",
+    4000200: "Golem Witch Squad",
+    4000201: "Hog Rider Squad",
+    4000202: "Miner Squad",
+    4000203: "Healer Squad",
+    4000204: "P.E.K.K.A Titan Squad",
+    4000205: "Dragons Squad",
+    4000206: "Baby Dragon Squad"
   },
 
   "vi": {
@@ -372,7 +384,7 @@
     107000001: "Kẻ huỷ diệt",
     4000032: "Cung thủ lén lút",
     73000016: "Dơi hắt xì",
-    1000020: "Nh máy thần chú",
+    1000020: "Nhà máy thần chú",
     1000072: "Tháp thần chú",
     73000010: "Cáo linh hồn",
     12000001: "Bẫy bật",
@@ -400,6 +412,18 @@
     1000106: "Trại lính tiểu đội",
     1000107: "Tháp gai nhọn",
     1000108: "Tháp pháo hoa",
-    26000153: "Thần chú anh hùng"
+    26000153: "Thần chú anh hùng",
+    4000195: "Tiểu đội Man di Cung thủ",
+    4000196: "Tiểu đội Pháp sư Khổng nhân",
+    4000197: "Tiểu đội Công thành Binh",
+    4000198: "Tiểu đội Minion",
+    4000199: "Tiểu đội Khinh khí cầu",
+    4000200: "Tiểu đội Phù thủy Thạch nhân",
+    4000201: "Tiểu đội Trư Kỵ sĩ",
+    4000202: "Tiểu đội Thợ mỏ",
+    4000203: "Tiểu đội Thầy thuốc",
+    4000204: "Tiểu đội P.E.K.K.A phóng điện",
+    4000205: "Tiểu đội Rồng",
+    4000206: "Tiểu đội Tiểu long"
   }
 }

@@ -75,12 +75,11 @@ class AppTheme {
   static const String _accentPrefKey = 'app_accent_color';
 
   static final ValueNotifier<AppThemeMode> notifier = ValueNotifier(AppThemeMode.terminal);
-  static final ValueNotifier<AppAccentColor> accentNotifier = ValueNotifier(AppAccentColor.blue);
   static final ValueNotifier<int> revisionNotifier = ValueNotifier(0);
-  static bool hasCustomAccent = false;
+  static AppAccentColor _accentColor = AppAccentColor.blue;
 
   static AppThemeMode get mode => notifier.value;
-  static AppAccentColor get accentColor => accentNotifier.value;
+  static AppAccentColor get accentColor => _accentColor;
   static bool get isTerminal => notifier.value == AppThemeMode.terminal;
   static bool get isModern => notifier.value == AppThemeMode.modern;
 
@@ -93,8 +92,7 @@ class AppTheme {
     );
 
     final savedAccent = prefs.getString(_accentPrefKey);
-    hasCustomAccent = savedAccent != null;
-    accentNotifier.value = AppAccentColor.values.firstWhere(
+    _accentColor = AppAccentColor.values.firstWhere(
       (c) => c.name == savedAccent,
       orElse: () => AppAccentColor.blue,
     );
@@ -109,18 +107,12 @@ class AppTheme {
   }
 
   static Future<void> setAccentColor(AppAccentColor color) async {
-    final bool changed = accentNotifier.value != color || !hasCustomAccent;
-    hasCustomAccent = true;
-    accentNotifier.value = color;
+    if (_accentColor == color) return;
+    _accentColor = color;
+    revisionNotifier.value++;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_accentPrefKey, color.name);
-    if (changed) {
-      revisionNotifier.value++;
-    }
   }
-
-  static Future<void> toggle() =>
-      setMode(isTerminal ? AppThemeMode.modern : AppThemeMode.terminal);
 
   // ================= TOKEN HÌNH DẠNG & FONT =================
 

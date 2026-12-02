@@ -55,9 +55,7 @@ class UpgradeItem {
   final int level;
   final int originalTimer;
   final DateTime realEta;
-  final String typeString;
   final bool isExtra;
-  bool isNotified;
   AlarmType alarmType;
 
   UpgradeItem({
@@ -66,9 +64,7 @@ class UpgradeItem {
     required this.level,
     required this.originalTimer,
     required this.realEta,
-    required this.typeString,
     this.isExtra = false,
-    this.isNotified = false,
     this.alarmType = AlarmType.fullscreen,
   });
 }
@@ -98,61 +94,39 @@ class VillageData {
     required this.lab2Items,
   });
 
-  // Tính động tổng số thợ xây:
-  // - Mặc định là số thợ xây gốc (1-6).
-  // - Nếu có thợ xây yêu tinh (isExtra == true) đang hoạt động thì cộng thêm.
-  // - Khi thợ xây yêu tinh hoàn tất, tổng số thợ tự động quay về lại số thợ gốc (VD: 6/6).
-  // - Nếu thợ xây thường hoàn tất trước mà thợ xây yêu tinh vẫn đang làm thì vẫn giữ tổng là 7 (VD: 6/7).
-  int get totalBuilders {
-    final active = activeBuilders;
-    final int activeExtraCount = active.where((i) => i.isExtra).length;
-    final int expectedTotal = baseBuilders + activeExtraCount;
-    return active.length > expectedTotal ? active.length : expectedTotal;
+  static int _dynamicTotal(List<UpgradeItem> items, int baseSlots) {
+    final DateTime now = DateTime.now();
+    int activeCount = 0;
+    int extraCount = 0;
+    for (final item in items) {
+      if (item.realEta.isAfter(now)) {
+        activeCount++;
+        if (item.isExtra) extraCount++;
+      }
+    }
+    final int expectedTotal = baseSlots + extraCount;
+    return activeCount > expectedTotal ? activeCount : expectedTotal;
   }
 
-  // Tính động tổng số slot phòng thí nghiệm (Làng chính):
-  // - Mặc định là 1 slot phòng thí nghiệm gốc.
-  // - Nếu có nhà nghiên cứu yêu tinh (isExtra == true) đang hoạt động thì cộng thêm 1 (tổng là 2).
-  // - Khi nhà nghiên cứu yêu tinh hoàn tất, tổng slot tự động quay về lại 1 (VD: 1/1).
-  // - Nếu nghiên cứu thường hoàn tất trước mà yêu tinh vẫn đang nghiên cứu thì vẫn giữ tổng là 2 (VD: 1/2 [!]).
-  int get totalLab {
-    final active = activeLab;
-    final int activeExtraCount = active.where((i) => i.isExtra).length;
-    final int expectedTotal = 1 + activeExtraCount;
-    return active.length > expectedTotal ? active.length : expectedTotal;
+  static List<UpgradeItem> _activeSorted(List<UpgradeItem> items) {
+    final DateTime now = DateTime.now();
+    final list = items.where((i) => i.realEta.isAfter(now)).toList();
+    list.sort((a, b) => a.realEta.compareTo(b.realEta));
+    return list;
   }
+
+  // Tính động tổng số thợ xây (bao gồm thợ xây yêu tinh nếu đang hoạt động)
+  int get totalBuilders => _dynamicTotal(buildersItems, baseBuilders);
+
+  // Tính động tổng số slot phòng thí nghiệm Làng Chính (bao gồm nhà nghiên cứu yêu tinh)
+  int get totalLab => _dynamicTotal(labItems, 1);
 
   // Tổng số slot phòng thí nghiệm Làng Đêm (Star Lab)
-  int get totalLab2 {
-    final active = activeLab2;
-    final int activeExtraCount = active.where((i) => i.isExtra).length;
-    final int expectedTotal = 1 + activeExtraCount;
-    return active.length > expectedTotal ? active.length : expectedTotal;
-  }
+  int get totalLab2 => _dynamicTotal(lab2Items, 1);
 
-  List<UpgradeItem> get activeBuilders {
-    var list = buildersItems.where((i) => i.realEta.isAfter(DateTime.now())).toList();
-    list.sort((a, b) => a.realEta.compareTo(b.realEta));
-    return list;
-  }
-  List<UpgradeItem> get activePets {
-    var list = petItems.where((i) => i.realEta.isAfter(DateTime.now())).toList();
-    list.sort((a, b) => a.realEta.compareTo(b.realEta));
-    return list;
-  }
-  List<UpgradeItem> get activeLab {
-    var list = labItems.where((i) => i.realEta.isAfter(DateTime.now())).toList();
-    list.sort((a, b) => a.realEta.compareTo(b.realEta));
-    return list;
-  }
-  List<UpgradeItem> get activeBuilders2 {
-    var list = builders2Items.where((i) => i.realEta.isAfter(DateTime.now())).toList();
-    list.sort((a, b) => a.realEta.compareTo(b.realEta));
-    return list;
-  }
-  List<UpgradeItem> get activeLab2 {
-    var list = lab2Items.where((i) => i.realEta.isAfter(DateTime.now())).toList();
-    list.sort((a, b) => a.realEta.compareTo(b.realEta));
-    return list;
-  }
+  List<UpgradeItem> get activeBuilders => _activeSorted(buildersItems);
+  List<UpgradeItem> get activePets => _activeSorted(petItems);
+  List<UpgradeItem> get activeLab => _activeSorted(labItems);
+  List<UpgradeItem> get activeBuilders2 => _activeSorted(builders2Items);
+  List<UpgradeItem> get activeLab2 => _activeSorted(lab2Items);
 }

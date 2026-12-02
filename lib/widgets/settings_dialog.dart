@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:convert';
 import 'dart:async';
-import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../models/village_models.dart';
 import '../utils/app_strings.dart';
 import '../utils/rule_manager.dart';
+import '../utils/village_manager.dart';
 import '../services/war_sync_service.dart';
 import '../services/schedule_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -96,28 +96,21 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
           var result = await CocApiService.fetchWarData(tag);
           if (result['type'] == 'REGULAR' && result['data']['state'] == 'inWar') {
-            DateTime endTime = _parseCocDate(result['data']['endTime']);
-            await ScheduleService.syncWarSchedule(tag, name, endTime);
+            final DateTime? endTime = CocApiService.parseCocDate(result['data']['endTime']?.toString());
+            if (endTime != null) {
+              await ScheduleService.syncWarSchedule(tag, name, endTime);
+            }
           } else if (result['type'] == 'CWL' && result['currentWar'] != null) {
-            DateTime endTime = _parseCocDate(result['currentWar']['endTime']);
-            await ScheduleService.syncWarSchedule(tag, name, endTime);
+            final DateTime? endTime = CocApiService.parseCocDate(result['currentWar']['endTime']?.toString());
+            if (endTime != null) {
+              await ScheduleService.syncWarSchedule(tag, name, endTime);
+            }
           }
         }
       }
     } catch (e) {
       debugPrint("Lỗi sync lại lịch war: $e");
     }
-  }
-
-  DateTime _parseCocDate(String input) {
-    String clean = input.replaceAll('.000Z', '').replaceAll('Z', '');
-    String y = clean.substring(0, 4);
-    String m = clean.substring(4, 6);
-    String d = clean.substring(6, 8);
-    String h = clean.substring(9, 11);
-    String min = clean.substring(11, 13);
-    String sec = clean.substring(13, 15);
-    return DateTime.parse('$y-$m-${d}T$h:$min:${sec}Z').toLocal();
   }
 
   void _showError(String msg) {
@@ -224,49 +217,25 @@ class _SettingsDialogState extends State<SettingsDialog> {
     });
 
     try {
-      final response = await http.get(
-        Uri.parse('https://api.github.com/repos/NightOwlEyes/COC_Timer/releases/latest'),
-        headers: {'Accept': 'application/vnd.github.v3+json'},
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        String latestVersion = (data['tag_name'] as String).split('-').first.replaceAll('v', '');
-        bool hasUpdate = _isVersionGreater(latestVersion, _appVersion);
-
-        if (mounted) {
-          setState(() {
-            if (hasUpdate) {
-              _updateUrl = 'https://github.com/NightOwlEyes/COC_Timer/blob/main/README.md';
-              _updateStatusMsg = AppStrings.format(
-                AppStrings.settings.statusUpdateAvailable,
-                {'newVersion': "v$latestVersion"},
-              );
-            } else {
-              _updateStatusMsg = AppStrings.settings.statusUpToDate;
-            }
-          });
-        }
-      } else {
-        throw Exception("API Error");
+      final updateInfo = await VillageManager.checkGithubUpdate(throwOnError: true);
+      if (mounted) {
+        setState(() {
+          if (updateInfo != null) {
+            _updateUrl = updateInfo.url;
+            _updateStatusMsg = AppStrings.format(
+              AppStrings.settings.statusUpdateAvailable,
+              {'newVersion': "v${updateInfo.version}"},
+            );
+          } else {
+            _updateStatusMsg = AppStrings.settings.statusUpToDate;
+          }
+        });
       }
     } catch (e) {
       if (mounted) setState(() => _updateStatusMsg = AppStrings.settings.statusUpdateError);
     } finally {
       if (mounted) setState(() => _isCheckingUpdate = false);
     }
-  }
-
-  bool _isVersionGreater(String newVersion, String currentVersion) {
-    List<String> v1 = newVersion.split('.');
-    List<String> v2 = currentVersion.split('.');
-    for (int i = 0; i < 3; i++) {
-      int num1 = i < v1.length ? int.tryParse(v1[i]) ?? 0 : 0;
-      int num2 = i < v2.length ? int.tryParse(v2[i]) ?? 0 : 0;
-      if (num1 > num2) return true;
-      if (num1 < num2) return false;
-    }
-    return false;
   }
 
   Future<void> _launchUpdateUrl() async {
@@ -615,6 +584,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 ...[AlarmType.system, AlarmType.none].map((type) => _buildRuleGroup(type)),
                 _buildPreAlarmSetting(),
                 _buildQuickPasteSetting(),
+                _buildAdbControlSetting(),
                 _buildWarSettings(),
                 _buildAppInfo(),
               ],
@@ -815,6 +785,37 @@ class _SettingsDialogState extends State<SettingsDialog> {
               });
             },
             child: _buildTerminalSwitch(isAutoReturn, itemColor),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAdbControlSetting() {
+    bool isEnabled = RuleManager.adbControlEnabled;
+    Color itemColor = isEnabled ? _themeColor : AppColors.borderStrong;
+
+    return _buildTerminalBox(
+      AppStrings.settings.adbConfigTitle,
+      _themeColor,
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              AppTheme.label(AppStrings.settings.adbControlLabel),
+              style: TextStyle(color: itemColor, fontSize: 14),
+            ),
+          ),
+          SizedBox(width: 12),
+          InkWell(
+            onTap: () {
+              setState(() {
+                RuleManager.adbControlEnabled = !RuleManager.adbControlEnabled;
+                RuleManager.save();
+              });
+            },
+            child: _buildTerminalSwitch(isEnabled, itemColor),
           ),
         ],
       ),

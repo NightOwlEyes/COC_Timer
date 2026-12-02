@@ -53,6 +53,12 @@ public class AiCommandReceiver extends BroadcastReceiver {
         }
     }
 
+    public static boolean isAdbControlEnabled(Context appContext) {
+        return appContext
+                .getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getBoolean("flutter.adb_control_enabled", true);
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || intent.getAction() == null) {
@@ -71,6 +77,17 @@ public class AiCommandReceiver extends BroadcastReceiver {
         final Intent safeIntent = new Intent(intent);
 
         IO_EXECUTOR.execute(() -> {
+            if (!isAdbControlEnabled(appContext)) {
+                String methodLabel = ACTION_QUERY_UPGRADES.equals(action) ? "query_upgrades" : "import_json";
+                deliverOutput(
+                        appContext,
+                        null,
+                        buildErrorJson(methodLabel, "ADB control is disabled in app Settings."),
+                        pendingResult,
+                        finished
+                );
+                return;
+            }
             final ParsedIntentCommand parsed = parseIntent(appContext, safeIntent);
             if (parsed.errorJson != null) {
                 deliverOutput(appContext, parsed.outputPath, parsed.errorJson, pendingResult, finished);

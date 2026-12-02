@@ -111,6 +111,20 @@ public class MainActivity extends FlutterActivity {
     private void executeActivityAiIntent(Intent intent) {
         final Context appContext = getApplicationContext();
         new Thread(() -> {
+            if (!AiCommandReceiver.isAdbControlEnabled(appContext)) {
+                String action = intent.getAction();
+                String methodLabel = AiCommandReceiver.ACTION_QUERY_UPGRADES.equals(action)
+                        ? "query_upgrades"
+                        : "import_json";
+                AiCommandReceiver.deliverOutput(
+                        appContext,
+                        null,
+                        AiCommandReceiver.buildErrorJson(methodLabel, "ADB control is disabled in app Settings."),
+                        null,
+                        null
+                );
+                return;
+            }
             AiCommandReceiver.ParsedIntentCommand parsed = AiCommandReceiver.parseIntent(appContext, intent);
             if (parsed.errorJson != null) {
                 AiCommandReceiver.deliverOutput(appContext, parsed.outputPath, parsed.errorJson, null, null);
@@ -177,10 +191,6 @@ public class MainActivity extends FlutterActivity {
                             break;
                         case "disableAlarmMode":
                             disableAlarmMode();
-                            result.success(null);
-                            break;
-                        case "allowScreenTimeout":
-                            allowScreenTimeout();
                             result.success(null);
                             break;
                         default:
@@ -262,9 +272,5 @@ public class MainActivity extends FlutterActivity {
                         WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
                         WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
         );
-    }
-
-    private void allowScreenTimeout() {
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 }

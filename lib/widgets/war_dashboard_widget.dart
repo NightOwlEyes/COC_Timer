@@ -1,8 +1,8 @@
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../screens/war_detail_screen.dart';
+import '../utils/app_strings.dart';
 
-/* STREAMING_CHUNK: Khởi tạo WarDashboardWidget và timer cập nhật thời gian... */
 class WarDashboardWidget extends StatefulWidget {
   final Map<String, dynamic> warData;
   final String myClanTag;
@@ -28,18 +28,17 @@ class _WarDashboardWidgetState extends State<WarDashboardWidget> {
     return nodeTag.replaceAll('#', '') == cleanMy;
   }
 
-/* STREAMING_CHUNK: Xây dựng bảng phân tích CWL (Clan War League)... */
   Widget _buildCwlWar() {
     final Map<String, dynamic>? groupData = widget.warData['groupData'];
 
     if (groupData == null || groupData.isEmpty) {
-      return _buildMessage("> DỮ LIỆU CWL TRỐNG");
+      return _buildMessage(AppStrings.warDashboard.errorEmptyCwlData);
     }
 
     final List<dynamic> clans = groupData['clans'] ?? [];
 
     if (clans.isEmpty) {
-      return _buildMessage("> KHÔNG TÌM THẤY DANH SÁCH CLAN");
+      return _buildMessage(AppStrings.warDashboard.errorNoClanList);
     }
 
     Set<int> allThs = {};
@@ -106,7 +105,7 @@ class _WarDashboardWidgetState extends State<WarDashboardWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildSectionHeader("CLAN WAR LEAGUE - PHÂN TÍCH ĐỘI HÌNH"),
+        _buildSectionHeader(AppStrings.warDashboard.cwlAnalysisTitle),
         SizedBox(height: 10),
         Container(
           padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -114,7 +113,7 @@ class _WarDashboardWidgetState extends State<WarDashboardWidget> {
           child: Row(
             children: [
               Expanded(flex: 4,
-                  child: Text("TÊN HỘI", style: TextStyle(
+                  child: Text(AppStrings.warDashboard.colClanName, style: TextStyle(
                       color: AppColors.textDim,
                       fontSize: 10,
                       fontWeight: FontWeight.bold))),
@@ -212,7 +211,7 @@ class _WarDashboardWidgetState extends State<WarDashboardWidget> {
                     size: 16),
                 SizedBox(width: 8),
                 Text(
-                  "TRUY XUẤT CHI TIẾT TRẬN ĐẤU",
+                  AppStrings.warDashboard.btnViewMatchDetails,
                   style: TextStyle(color: AppColors.ok,
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
@@ -279,7 +278,7 @@ class _WarDashboardWidgetState extends State<WarDashboardWidget> {
                             size: 12),
                         SizedBox(width: 4),
                         Text(
-                          "TRỞ VỀ",
+                          AppStrings.warDashboard.btnBack,
                           style: TextStyle(color: AppColors.textDim,
                               fontSize: 11,
                               fontWeight: FontWeight.bold),
@@ -302,8 +301,7 @@ class _WarDashboardWidgetState extends State<WarDashboardWidget> {
                   padding: EdgeInsets.symmetric(horizontal: 2),
                   child: type == 'CWL'
                       ? _buildCwlWar() // Nếu là CWL thì build ma trận 7 ngày
-                      : _buildMessage(
-                      "> KHÔNG TÌM THẤY DỮ LIỆU WAR"), // Còn lại báo lỗi luôn vì War thường đã bị rẽ nhánh từ ngoài rồi
+                      : _buildMessage(AppStrings.warDashboard.errorNoWarData),
                 ),
               ),
             ],

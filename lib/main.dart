@@ -4,6 +4,7 @@ import 'screens/terminal_screen.dart';
 import 'services/schedule_service.dart';
 import 'services/war_sync_service.dart';
 import 'utils/rule_manager.dart';
+import 'utils/game_data.dart';
 import '../utils/app_strings.dart';
 
 void main() async {
@@ -11,6 +12,7 @@ void main() async {
 
   // NẠP NGÔN NGỮ ĐÃ LƯU TỪ BỘ NHỚ
   await AppStrings.initLanguage();
+  await GameDataSync.init();
 
   // CHUYỂN RUNAPP LÊN TRƯỚC: Giao diện sẽ bung ra ngay lập tức
   // NẠP THEME ĐÃ LƯU (TERMINAL / MODERN)

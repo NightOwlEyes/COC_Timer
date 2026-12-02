@@ -1,4 +1,234 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'app_strings.dart';
+
+/// Tự động đối chiếu và tải mapping mới từ GitHub khi gặp mã ID chưa có trong từ điển cục bộ.
+class GameDataSync {
+  static const String _mappingTxtUrl =
+      'https://raw.githubusercontent.com/NightOwlEyes/COC_Timer/main/Dictionary/Mapping.txt';
+  static const String _gameDataDartUrl =
+      'https://raw.githubusercontent.com/NightOwlEyes/COC_Timer/main/lib/utils/game_data.dart';
+
+  static const String _prefsViKey = 'remote_game_data_vi';
+  static const String _prefsEnKey = 'remote_game_data_en';
+  static const String _prefsMissedKey = 'remote_game_data_missed';
+
+  static const Duration _missedCooldownDuration = Duration(hours: 6);
+  static const Duration _errorRetryDelay = Duration(minutes: 5);
+
+  static final RegExp _entryRegex = RegExp(r'(\d+)\s*:\s*"((?:[^"\\]|\\.)*)"');
+
+  static final Map<int, String> _remoteVi = {};
+  static final Map<int, String> _remoteEn = {};
+  static final Map<int, int> _missedCooldown = {};
+  static final Set<int> _pendingIds = {};
+
+  static Future<void>? _inFlightFetch;
+  static int _lastErrorAtMs = 0;
+
+  @visibleForTesting
+  static Future<String?> Function(String url)? debugFetcher;
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _remoteVi.clear();
+    _remoteEn.clear();
+    _missedCooldown.clear();
+    _pendingIds.clear();
+    _inFlightFetch = null;
+    _lastErrorAtMs = 0;
+    debugFetcher = null;
+  }
+
+  static Future<void> init() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _loadIntStringMap(prefs.getString(_prefsViKey), _remoteVi);
+      _loadIntStringMap(prefs.getString(_prefsEnKey), _remoteEn);
+      _loadIntIntMap(prefs.getString(_prefsMissedKey), _missedCooldown);
+    } catch (e) {
+      debugPrint("Lỗi nạp remote game data: $e");
+    }
+  }
+
+  static String? lookupVi(int id) => _remoteVi[id];
+  static String? lookupEn(int id) => _remoteEn[id];
+
+  /// Kiểm tra bất đồng bộ khi gặp [id] không có trong từ điển; có chống gọi lặp cho ID chưa có trên GitHub.
+  static void checkMissingId(int id) {
+    if (id <= 0) return;
+    if (_remoteVi.containsKey(id) || _remoteEn.containsKey(id)) return;
+
+    final int nowMs = DateTime.now().millisecondsSinceEpoch;
+    final int? missedAt = _missedCooldown[id];
+    if (missedAt != null && (nowMs - missedAt) < _missedCooldownDuration.inMilliseconds) {
+      return;
+    }
+    if (_lastErrorAtMs > 0 && (nowMs - _lastErrorAtMs) < _errorRetryDelay.inMilliseconds) {
+      return;
+    }
+
+    _pendingIds.add(id);
+    if (_inFlightFetch != null) return;
+
+    _inFlightFetch = _runFetch().whenComplete(() {
+      _inFlightFetch = null;
+    });
+  }
+
+  static Future<void> _runFetch() async {
+    final Set<int> targets = Set<int>.from(_pendingIds);
+    _pendingIds.clear();
+    if (targets.isEmpty) return;
+
+    ({Map<int, String> vi, Map<int, String> en})? fetched;
+    bool networkSucceeded = false;
+
+    final String? mappingBody = await _fetchUrl(_mappingTxtUrl);
+    if (mappingBody != null) {
+      networkSucceeded = true;
+      final parsed = parseMappingTxt(mappingBody);
+      if (parsed.vi.isNotEmpty || parsed.en.isNotEmpty) {
+        fetched = parsed;
+      }
+    }
+
+    bool hasAllTargets = fetched != null &&
+        targets.every((id) => fetched!.vi.containsKey(id) || fetched.en.containsKey(id));
+
+    if (!hasAllTargets) {
+      final String? dartBody = await _fetchUrl(_gameDataDartUrl);
+      if (dartBody != null) {
+        networkSucceeded = true;
+        final parsed = parseGameDataDart(dartBody);
+        if (parsed.vi.isNotEmpty || parsed.en.isNotEmpty) {
+          fetched = (
+            vi: {...?fetched?.vi, ...parsed.vi},
+            en: {...?fetched?.en, ...parsed.en},
+          );
+        }
+      }
+    }
+
+    if (!networkSucceeded) {
+      _lastErrorAtMs = DateTime.now().millisecondsSinceEpoch;
+      return;
+    }
+
+    targets.addAll(_pendingIds);
+    _pendingIds.clear();
+
+    final int nowMs = DateTime.now().millisecondsSinceEpoch;
+    bool foundAny = false;
+    bool missedChanged = false;
+
+    for (final id in targets) {
+      final bool existsRemote = fetched != null &&
+          (fetched.vi.containsKey(id) || fetched.en.containsKey(id));
+      if (existsRemote) {
+        foundAny = true;
+        if (_missedCooldown.remove(id) != null) missedChanged = true;
+      } else {
+        _missedCooldown[id] = nowMs;
+        missedChanged = true;
+      }
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (foundAny && fetched != null) {
+        _remoteVi.addAll(fetched.vi);
+        _remoteEn.addAll(fetched.en);
+        await prefs.setString(
+          _prefsViKey,
+          jsonEncode(_remoteVi.map((k, v) => MapEntry(k.toString(), v))),
+        );
+        await prefs.setString(
+          _prefsEnKey,
+          jsonEncode(_remoteEn.map((k, v) => MapEntry(k.toString(), v))),
+        );
+      }
+      if (missedChanged) {
+        await prefs.setString(
+          _prefsMissedKey,
+          jsonEncode(_missedCooldown.map((k, v) => MapEntry(k.toString(), v))),
+        );
+      }
+    } catch (e) {
+      debugPrint("Lỗi lưu remote game data: $e");
+    }
+  }
+
+  static Future<String?> _fetchUrl(String url) async {
+    if (debugFetcher != null) {
+      return debugFetcher!(url);
+    }
+    try {
+      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && res.body.isNotEmpty) {
+        return res.body;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  @visibleForTesting
+  static ({Map<int, String> vi, Map<int, String> en}) parseMappingTxt(String text) {
+    final int enIdx = text.indexOf('"en"');
+    final int viIdx = text.indexOf('"vi"');
+    if (enIdx < 0 || viIdx < 0) return (vi: {}, en: {});
+
+    final String enBlock = enIdx < viIdx ? text.substring(enIdx, viIdx) : text.substring(enIdx);
+    final String viBlock = viIdx < enIdx ? text.substring(viIdx, enIdx) : text.substring(viIdx);
+    return (vi: _extractEntries(viBlock), en: _extractEntries(enBlock));
+  }
+
+  @visibleForTesting
+  static ({Map<int, String> vi, Map<int, String> en}) parseGameDataDart(String text) {
+    final Match? viMatch = RegExp(r'^class\s+GameDataVi\b', multiLine: true).firstMatch(text);
+    final Match? enMatch = RegExp(r'^class\s+GameDataEn\b', multiLine: true).firstMatch(text);
+    if (viMatch == null || enMatch == null) return (vi: {}, en: {});
+
+    final int viIdx = viMatch.start;
+    final int enIdx = enMatch.start;
+    final String viBlock = viIdx < enIdx ? text.substring(viIdx, enIdx) : text.substring(viIdx);
+    final String enBlock = enIdx < viIdx ? text.substring(enIdx, viIdx) : text.substring(enIdx);
+    return (vi: _extractEntries(viBlock), en: _extractEntries(enBlock));
+  }
+
+  static Map<int, String> _extractEntries(String block) {
+    final Map<int, String> result = {};
+    for (final match in _entryRegex.allMatches(block)) {
+      final int? id = int.tryParse(match.group(1)!);
+      if (id != null) {
+        result[id] = match.group(2)!.replaceAll(r'\"', '"').replaceAll(r'\\', r'\');
+      }
+    }
+    return result;
+  }
+
+  static void _loadIntStringMap(String? raw, Map<int, String> target) {
+    if (raw == null || raw.isEmpty) return;
+    final Map<String, dynamic> decoded = jsonDecode(raw);
+    decoded.forEach((k, v) {
+      final int? id = int.tryParse(k);
+      if (id != null && v != null) target[id] = v.toString();
+    });
+  }
+
+  static void _loadIntIntMap(String? raw, Map<int, int> target) {
+    if (raw == null || raw.isEmpty) return;
+    final Map<String, dynamic> decoded = jsonDecode(raw);
+    decoded.forEach((k, v) {
+      final int? id = int.tryParse(k);
+      final int? ts = v is int ? v : int.tryParse(v.toString());
+      if (id != null && ts != null) target[id] = ts;
+    });
+  }
+}
 
 class GameDataVi extends GameData {
   const GameDataVi();
@@ -174,7 +404,7 @@ class GameDataVi extends GameData {
     107000001: "Kẻ huỷ diệt",
     4000032: "Cung thủ lén lút",
     73000016: "Dơi hắt xì",
-    1000020: "Nh máy thần chú",
+    1000020: "Nhà máy thần chú",
     1000072: "Tháp thần chú",
     73000010: "Cáo linh hồn",
     12000001: "Bẫy bật",
@@ -202,11 +432,28 @@ class GameDataVi extends GameData {
     1000106: "Trại lính tiểu đội",
     1000107: "Tháp gai nhọn",
     1000108: "Tháp pháo hoa",
-    26000153: "Thần chú anh hùng"
+    26000153: "Thần chú anh hùng",
+    4000195: "Tiểu đội Man di Cung thủ",
+    4000196: "Tiểu đội Pháp sư Khổng nhân",
+    4000197: "Tiểu đội Công thành Binh",
+    4000198: "Tiểu đội Minion",
+    4000199: "Tiểu đội Khinh khí cầu",
+    4000200: "Tiểu đội Phù thủy Thạch nhân",
+    4000201: "Tiểu đội Trư Kỵ sĩ",
+    4000202: "Tiểu đội Thợ mỏ",
+    4000203: "Tiểu đội Thầy thuốc",
+    4000204: "Tiểu đội P.E.K.K.A phóng điện",
+    4000205: "Tiểu đội Rồng",
+    4000206: "Tiểu đội Tiểu long"
   };
 
   @override
-  String getName(int id) => names[id] ?? "t.me/nightowleyes ($id)";
+  String getName(int id) {
+    final String? found = names[id] ?? GameDataSync.lookupVi(id);
+    if (found != null) return found;
+    GameDataSync.checkMissingId(id);
+    return "t.me/nightowleyes ($id)";
+  }
 }
 
 class GameDataEn extends GameData {
@@ -411,9 +658,26 @@ class GameDataEn extends GameData {
     1000106: "Squad Barracks",
     1000107: "Spiky Tower",
     1000108: "Firecracker Tower",
-    26000153: "Heroic Spell"
+    26000153: "Heroic Spell",
+    4000195: "Barch Squad",
+    4000196: "Giant Wizard Squad",
+    4000197: "Wall Breaker Squad",
+    4000198: "Minion Squad",
+    4000199: "Balloon Squad",
+    4000200: "Golem Witch Squad",
+    4000201: "Hog Rider Squad",
+    4000202: "Miner Squad",
+    4000203: "Healer Squad",
+    4000204: "P.E.K.K.A Titan Squad",
+    4000205: "Dragons Squad",
+    4000206: "Baby Dragon Squad"
   };
 
   @override
-  String getName(int id) => names[id] ?? "t.me/nightowleyes ($id)";
+  String getName(int id) {
+    final String? found = names[id] ?? GameDataSync.lookupEn(id);
+    if (found != null) return found;
+    GameDataSync.checkMissingId(id);
+    return "t.me/nightowleyes ($id)";
+  }
 }

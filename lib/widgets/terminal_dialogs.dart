@@ -408,6 +408,6 @@ class TerminalDialogs {
           ),
         ),
       ),
-    );
+    ).whenComplete(tempController.dispose);
   }
 }

@@ -81,6 +81,7 @@ class AiCommandService {
   static Future<String> _handleHeadlessCall(MethodCall call) async {
     try {
       await AppStrings.initLanguage();
+      await GameDataSync.init();
       await RuleManager.init();
 
       final args = _normalizeArgs(call.arguments);

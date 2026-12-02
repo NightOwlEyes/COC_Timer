@@ -45,13 +45,17 @@ void callbackDispatcher() {
 
           // Xử lý War Thường
           if (result['type'] == 'REGULAR' && result['data']['state'] == 'inWar') {
-            DateTime endTime = _parseCocDate(result['data']['endTime']);
-            await ScheduleService.syncWarSchedule(tag, name, endTime);
+            final DateTime? endTime = CocApiService.parseCocDate(result['data']['endTime']?.toString());
+            if (endTime != null) {
+              await ScheduleService.syncWarSchedule(tag, name, endTime);
+            }
           }
           // Xử lý CWL (Lấy trận đang đánh hôm nay)
           else if (result['type'] == 'CWL' && result['currentWar'] != null) {
-            DateTime endTime = _parseCocDate(result['currentWar']['endTime']);
-            await ScheduleService.syncWarSchedule(tag, name, endTime);
+            final DateTime? endTime = CocApiService.parseCocDate(result['currentWar']['endTime']?.toString());
+            if (endTime != null) {
+              await ScheduleService.syncWarSchedule(tag, name, endTime);
+            }
           }
         }
       }
@@ -61,17 +65,6 @@ void callbackDispatcher() {
       return Future.value(false);
     }
   });
-}
-
-DateTime _parseCocDate(String input) {
-  String clean = input.replaceAll('.000Z', '').replaceAll('Z', '');
-  String y = clean.substring(0, 4);
-  String m = clean.substring(4, 6);
-  String d = clean.substring(6, 8);
-  String h = clean.substring(9, 11);
-  String min = clean.substring(11, 13);
-  String sec = clean.substring(13, 15);
-  return DateTime.parse('$y-$m-${d}T$h:$min:${sec}Z').toLocal();
 }
 
 class WarSyncService {

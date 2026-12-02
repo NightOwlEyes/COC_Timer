@@ -22,13 +22,6 @@ class TimeRule {
       action: AlarmType.values.firstWhere((e) => e.name == json['action'], orElse: () => AlarmType.none),
     );
   }
-
-  // Chuyển đổi số phút sang chuỗi giờ phút (VD: 90 -> "01:30")
-  String getTimeString(int mins) {
-    final h = (mins ~/ 60).toString().padLeft(2, '0');
-    final m = (mins % 60).toString().padLeft(2, '0');
-    return "$h:$m";
-  }
 }
 
 class RuleManager {
@@ -46,6 +39,7 @@ class RuleManager {
 
   static bool warAutoSync = true;
   static bool quickPasteAutoReturn = true;
+  static bool adbControlEnabled = true;
 
   // LƯU TRẠNG THÁI BẬT/TẮT [X] CỦA TỪNG KHỐI
   static Map<AlarmType, bool> groupEnabled = {
@@ -71,6 +65,7 @@ class RuleManager {
       preAlarmMinutes = 2;
       autoCheckUpdate = true;
       quickPasteAutoReturn = true;
+      adbControlEnabled = true;
       await save();
     } else {
       String? rulesJson = prefs.getString('rule_time_ranges');
@@ -109,6 +104,7 @@ class RuleManager {
 
       warAutoSync = prefs.getBool('war_auto_sync') ?? true;
       quickPasteAutoReturn = prefs.getBool('quick_paste_auto_return') ?? true;
+      adbControlEnabled = prefs.getBool('adb_control_enabled') ?? true;
     }
 
     bool hasSavedClans = false;
@@ -149,6 +145,7 @@ class RuleManager {
 
     await prefs.setBool('war_auto_sync', warAutoSync);
     await prefs.setBool('quick_paste_auto_return', quickPasteAutoReturn);
+    await prefs.setBool('adb_control_enabled', adbControlEnabled);
   }
 
 
