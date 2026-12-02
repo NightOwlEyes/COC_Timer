@@ -29,14 +29,10 @@ class CocApiService {
     var clanData = await _fetchEndpoint('/v1/clans/%2523$cleanTag');
 
     if (clanData.isNotEmpty && clanData.containsKey('name')) {
-      final badgeUrls = clanData['badgeUrls'];
-      final String badgeUrl = badgeUrls is Map
-          ? (badgeUrls['small'] ?? badgeUrls['medium'] ?? '').toString()
-          : '';
       return {
         'tag': clanData['tag'],
         'name': clanData['name'],
-        'badgeUrl': badgeUrl,
+        'badgeUrl': clanData['badgeUrls'] != null ? clanData['badgeUrls']['small'] : '',
         'clanLevel': clanData['clanLevel'] ?? 1,
       };
     }
